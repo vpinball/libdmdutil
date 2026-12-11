@@ -213,6 +213,7 @@ class DMDUTILAPI DMD
   void SetPUPVideosPath(const char* path);
   void SetPUPTrigger(const char source, const uint16_t id, const uint8_t value = 1);
   void DumpDMDTxt();
+  void DumpDMDLum();
   void DumpDMDRaw();
   void DumpDMDRgb565();
   void DumpDMDRgb888();
@@ -271,10 +272,12 @@ class DMDUTILAPI DMD
   std::mutex m_dumpPositionMutex;
   std::condition_variable m_dumpPositionCv;
   std::atomic<uint16_t> m_dumpTxtPosition{0};
+  std::atomic<uint16_t> m_dumpLumPosition{0};
   std::atomic<uint16_t> m_dumpRawPosition{0};
   std::atomic<uint16_t> m_dump565Position{0};
   std::atomic<uint16_t> m_dump888Position{0};
   std::atomic<bool> m_dumpTxtActive{false};
+  std::atomic<bool> m_dumpLumActive{false};
   std::atomic<bool> m_dumpRawActive{false};
   std::atomic<bool> m_dump565Active{false};
   std::atomic<bool> m_dump888Active{false};
@@ -301,6 +304,7 @@ class DMDUTILAPI DMD
   bool PrefersSerumFrame(uint16_t targetWidth, Mode mode) const;
   bool ShouldRenderUpdate(Mode mode, bool excludeColorized, bool showNotColorized, uint16_t targetWidth);
   DecodedKind DecodeUpdate(const Update& update, OutputDecoder& decoder);
+  std::string GetDumpFolder();
   FILE* OpenDumpFile(const char* name, const char* extension, std::string& outPath);
   void HandleTrigger(uint16_t id);
   void QueueSerumFrames(Update* dmdUpdate, bool render32 = true, bool render64 = true, bool hasTimestamp = false,
@@ -318,7 +322,7 @@ class DMDUTILAPI DMD
   void RGB24DMDThread();
   void ConsoleDMDThread();
   void ZeDMDThread();
-  void DumpDMDTxtThread();
+  void DumpDMDTxtThread(bool lum);
   void DumpDMDRawThread();
   void DumpDMDColorThread(bool rgb888);
   bool GetDumpSuffix(const char* romName, char* outSuffix, size_t outSize);
@@ -358,6 +362,7 @@ class DMDUTILAPI DMD
   std::thread* m_pZeDMDThread;
   std::thread* m_pDmdFrameThread;
   std::thread* m_pDumpDMDTxtThread;
+  std::thread* m_pDumpDMDLumThread;
   std::thread* m_pDumpDMDRawThread;
   std::thread* m_pDumpDMDRgb565Thread;
   std::thread* m_pDumpDMDRgb888Thread;

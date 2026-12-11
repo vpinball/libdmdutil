@@ -213,6 +213,7 @@ DMD::DMD()
   m_pRGB24DMDThread = nullptr;
   m_pConsoleDMDThread = nullptr;
   m_pDumpDMDTxtThread = nullptr;
+  m_pDumpDMDLumThread = nullptr;
   m_pDumpDMDRawThread = nullptr;
   m_pDumpDMDRgb565Thread = nullptr;
   m_pDumpDMDRgb888Thread = nullptr;
@@ -314,6 +315,13 @@ DMD::~DMD()
     m_pDumpDMDTxtThread->join();
     delete m_pDumpDMDTxtThread;
     m_pDumpDMDTxtThread = nullptr;
+  }
+
+  if (m_pDumpDMDLumThread)
+  {
+    m_pDumpDMDLumThread->join();
+    delete m_pDumpDMDLumThread;
+    m_pDumpDMDLumThread = nullptr;
   }
 
   if (m_pDumpDMDRawThread)
@@ -499,7 +507,15 @@ void DMD::DumpDMDTxt()
 {
   if (!m_pDumpDMDTxtThread)
   {
-    m_pDumpDMDTxtThread = new std::thread(&DMD::DumpDMDTxtThread, this);
+    m_pDumpDMDTxtThread = new std::thread(&DMD::DumpDMDTxtThread, this, false);
+  }
+}
+
+void DMD::DumpDMDLum()
+{
+  if (!m_pDumpDMDLumThread)
+  {
+    m_pDumpDMDLumThread = new std::thread(&DMD::DumpDMDTxtThread, this, true);
   }
 }
 
@@ -1418,6 +1434,9 @@ bool DMD::DumpersReached(uint16_t targetPosition) const
   if (m_dumpTxtActive.load(std::memory_order_acquire) &&
       m_dumpTxtPosition.load(std::memory_order_acquire) != targetPosition)
     return false;
+  if (m_dumpLumActive.load(std::memory_order_acquire) &&
+      m_dumpLumPosition.load(std::memory_order_acquire) != targetPosition)
+    return false;
   if (m_dumpRawActive.load(std::memory_order_acquire) &&
       m_dumpRawPosition.load(std::memory_order_acquire) != targetPosition)
     return false;
@@ -1449,10 +1468,8 @@ bool DMD::WaitForDumpers(uint16_t targetPosition, uint32_t timeoutMs)
   return m_dumpPositionCv.wait_until(lock, deadline, [&]() { return DumpersReached(targetPosition); });
 }
 
-FILE* DMD::OpenDumpFile(const char* name, const char* extension, std::string& outPath)
+std::string DMD::GetDumpFolder()
 {
-  char suffix[9];
-  if (!GetDumpSuffix(name, suffix, sizeof(suffix))) GenerateRandomSuffix(suffix, 8);
   if (m_dumpPath[0] == '\0') snprintf(m_dumpPath, sizeof(m_dumpPath), "%s", Config::GetInstance()->GetDumpPath());
 
   std::string path = m_dumpPath;
@@ -1460,6 +1477,15 @@ FILE* DMD::OpenDumpFile(const char* name, const char* extension, std::string& ou
     path = "./";
   else if (path.back() != '/' && path.back() != '\\')
     path += '/';
+  return path;
+}
+
+FILE* DMD::OpenDumpFile(const char* name, const char* extension, std::string& outPath)
+{
+  char suffix[9];
+  if (!GetDumpSuffix(name, suffix, sizeof(suffix))) GenerateRandomSuffix(suffix, 8);
+
+  std::string path = GetDumpFolder();
   path += name;
   path += '-';
   path += suffix;
@@ -1470,8 +1496,11 @@ FILE* DMD::OpenDumpFile(const char* name, const char* extension, std::string& ou
   return f;
 }
 
-void DMD::DumpDMDTxtThread()
+void DMD::DumpDMDTxtThread(bool lum)
 {
+  std::atomic<bool>& active = lum ? m_dumpLumActive : m_dumpTxtActive;
+  std::atomic<uint16_t>& dumpPosition = lum ? m_dumpLumPosition : m_dumpTxtPosition;
+
   char name[DMDUTIL_MAX_NAME_SIZE] = {0};
   std::vector<uint8_t> frames[3] = {std::vector<uint8_t>(DMDUTIL_MAX_FRAME_PIXELS, 0),
                                     std::vector<uint8_t>(DMDUTIL_MAX_FRAME_PIXELS, 0),
@@ -1486,19 +1515,19 @@ void DMD::DumpDMDTxtThread()
   const bool dumpNotColorizedFrames = pConfig->IsDumpNotColorizedFrames();
   const bool filterTransitionalFrames = pConfig->IsFilterTransitionalFrames();
   const bool dumpZip = pConfig->IsDumpZip();
-  m_dumpTxtActive.store(true, std::memory_order_release);
-  m_dumpTxtPosition.store(0, std::memory_order_release);
+  active.store(true, std::memory_order_release);
+  dumpPosition.store(0, std::memory_order_release);
   m_dumpPositionCv.notify_all();
 
   OutputLoop(
       true, 0, nullptr,
       [&](uint8_t slot, uint16_t position, uint16_t)
       {
-        m_dumpTxtPosition.store(position, std::memory_order_release);
+        dumpPosition.store(position, std::memory_order_release);
         m_dumpPositionCv.notify_all();
 
         const Update& update = *m_pUpdateBufferQueue[slot];
-        if (!(update.depth <= 4 && update.hasData &&
+        if (!((lum ? update.depth == 8 : update.depth <= 4) && update.hasData &&
               ((update.mode == Mode::Data && !dumpNotColorizedFrames) ||
                (update.mode == Mode::NotColorized && dumpNotColorizedFrames))))
           return;
@@ -1512,7 +1541,7 @@ void DMD::DumpDMDTxtThread()
 
           if (name[0] != '\0')
           {
-            f = OpenDumpFile(name, ".txt", currentPath);
+            f = OpenDumpFile(name, lum ? ".lum.txt" : ".txt", currentPath);
             newFile = true;
             std::fill(frames[0].begin(), frames[0].end(), 0);
             std::fill(frames[1].begin(), frames[1].end(), 0);
@@ -1574,7 +1603,7 @@ void DMD::DumpDMDTxtThread()
             {
               for (int x = 0; x < update.width; x++)
               {
-                fprintf(f, "%x", frames[0][(size_t)y * update.width + x]);
+                fprintf(f, lum ? "%02x" : "%x", frames[0][(size_t)y * update.width + x]);
               }
               fprintf(f, "\r\n");
             }
@@ -1589,7 +1618,7 @@ void DMD::DumpDMDTxtThread()
       });
 
   CloseDumpFile(f, currentPath, dumpZip);
-  m_dumpTxtActive.store(false, std::memory_order_release);
+  active.store(false, std::memory_order_release);
   m_dumpPositionCv.notify_all();
 }
 
@@ -1757,9 +1786,10 @@ void DMD::DumpDMDRawThread()
 
                  if (name[0] != '\0')
                  {
-                   char filename[DMDUTIL_MAX_NAME_SIZE + 8];
-                   snprintf(filename, sizeof(filename), "%s.raw", name);
-                   f = fopen(filename, "ab");
+                   std::string filename = GetDumpFolder();
+                   filename += name;
+                   filename += ".raw";
+                   f = fopen(filename.c_str(), "ab");
                  }
                }
 
