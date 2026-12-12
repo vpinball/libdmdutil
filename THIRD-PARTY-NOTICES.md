@@ -193,9 +193,9 @@ OF SUCH DAMAGE.
 ### libzedmd
 
 - Upstream: https://github.com/PPUC/libzedmd
-- Version: 0.12.0, c8222e5cbec8bbf839e50030ca9aca24b9a30e64
+- Version: 0.12.0, 3d726f913db504a2773926ca0e396f28bdecc516
 - License: GPL-3.0 (text below)
-- Source: https://github.com/PPUC/libzedmd/tree/c8222e5cbec8bbf839e50030ca9aca24b9a30e64
+- Source: https://github.com/PPUC/libzedmd/tree/3d726f913db504a2773926ca0e396f28bdecc516
 
 libzedmd contains libframeutil, komihash and miniz (see their entries).
 
@@ -203,9 +203,9 @@ libzedmd contains libframeutil, komihash and miniz (see their entries).
 
 - Upstream: https://github.com/PPUC/libserum
 - Original: https://github.com/zesinger/libserum
-- Version: 2.99.15, 3d5a285ab93322fc9f08b25ba5208c8ad88b0b24
+- Version: 3.0.0, 9988e5e957d29d582ca674667f220aa7377ab737
 - License: GPL-2.0-or-later (text below)
-- Source: https://github.com/PPUC/libserum/tree/3d5a285ab93322fc9f08b25ba5208c8ad88b0b24
+- Source: https://github.com/PPUC/libserum/tree/9988e5e957d29d582ca674667f220aa7377ab737
 
 libserum contains lz4, cereal, miniz and libframeutil (see their entries). Its Ed25519 code
 follows TweetNaCl (public domain, by Bernstein, van Gastel, Janssen, Lange, Schwabe and

@@ -215,8 +215,8 @@ class DMDUTILAPI DMD
   void SetAltColorPath(const char* path);
   void SetPUPVideosPath(const char* path);
   void SetPUPTrigger(const char source, const uint16_t id, const uint8_t value = 1);
-  // The speaker lights of a PPUCDMD, for a host whose colorizer is not the one in here. Available without Serum, and
-  // Collected for the next SPI frame trailer. Available only with ZeDMD-SPI.
+  // The speaker lights of a PPUCDMD, for a host whose colorizer is not the one in here. Available without Serum, only
+  // with ZeDMD-SPI. Collected for the next SPI frame trailer.
   bool SupportsLightEffects() const;
   void SetLightEffect(uint8_t channel, uint8_t mode, uint16_t speed, uint8_t options, const uint32_t colors[3],
                       uint16_t durationMs = 0, bool isDefault = false, uint8_t brightness = 255);
