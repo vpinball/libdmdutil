@@ -1483,7 +1483,7 @@ FILE* DMD::OpenDumpFile(const char* name, const char* extension, std::string& ou
   path += suffix;
   path += extension;
 
-  FILE* f = fopen(path.c_str(), "w");
+  FILE* f = fopen(path.c_str(), "wb");
   outPath = f ? path : std::string();
   return f;
 }
@@ -1752,7 +1752,9 @@ void DMD::DumpDMDRawThread()
   char name[DMDUTIL_MAX_NAME_SIZE] = {0};
   std::chrono::steady_clock::time_point start;
   FILE* f = nullptr;
+  std::string currentPath;
 
+  const bool dumpZip = Config::GetInstance()->IsDumpZip();
   m_dumpRawActive.store(true, std::memory_order_release);
   m_dumpRawPosition.store(0, std::memory_order_release);
   m_dumpPositionCv.notify_all();
@@ -1769,20 +1771,10 @@ void DMD::DumpDMDRawThread()
                if (strcmp(m_romName, name) != 0)
                {
                  start = std::chrono::steady_clock::now();
-                 if (f)
-                 {
-                   fclose(f);
-                   f = nullptr;
-                 }
+                 CloseDumpFile(f, currentPath, dumpZip);
                  snprintf(name, sizeof(name), "%s", m_romName);
 
-                 if (name[0] != '\0')
-                 {
-                   std::string filename = GetDumpFolder();
-                   filename += name;
-                   filename += ".raw";
-                   f = fopen(filename.c_str(), "ab");
-                 }
+                 if (name[0] != '\0') f = OpenDumpFile(name, ".raw", currentPath);
                }
 
                if (name[0] == '\0' || !f) return;
@@ -1801,11 +1793,7 @@ void DMD::DumpDMDRawThread()
                fwrite(&update, 1, size, f);
              });
 
-  if (f)
-  {
-    fflush(f);
-    fclose(f);
-  }
+  CloseDumpFile(f, currentPath, dumpZip);
   m_dumpRawActive.store(false, std::memory_order_release);
   m_dumpPositionCv.notify_all();
 }
