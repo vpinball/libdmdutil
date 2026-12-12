@@ -187,7 +187,7 @@ void DMD::SerumThread()
             if (m_altColorPath[0] == '\0') strcpy(m_altColorPath, Config::GetInstance()->GetAltColorPath());
             flags = 0;
             const bool zedmdOnly = m_pZeDMD && m_rgb24DMDs.empty() && m_levelDMDs.empty() && !m_pDMDExtStream &&
-                                   !m_pPixelcadeDMD && !m_pPinDMD3 && !m_PIN2DMDConnected;
+                                   !m_pPixelcadeDMD && !m_pPinDMD3 && !m_pPIN2DMD;
 
             if (zedmdOnly)
             {
@@ -230,13 +230,15 @@ void DMD::SerumThread()
             if (m_pPixelcadeDMD) flags |= FLAG_REQUEST_32P_FRAMES;
             if (m_pPinDMD3) flags |= FLAG_REQUEST_32P_FRAMES;
 
-            if (m_PIN2DMDConnected)
+#ifdef DMDUTIL_WITH_PIN2DMD
+            if (m_pPIN2DMD)
             {
-              if (m_PIN2DMDHeight == 64)
+              if (m_pPIN2DMD->GetHeight() == 64)
                 flags |= FLAG_REQUEST_64P_FRAMES;
               else
                 flags |= FLAG_REQUEST_32P_FRAMES;
             }
+#endif
 
             if (m_pDMDExtStream) flags |= FLAG_REQUEST_32P_FRAMES;
 

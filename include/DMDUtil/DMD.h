@@ -78,6 +78,7 @@ class AlphaNumeric;
 class Serum;
 class PixelcadeDMD;
 class PinDMD3;
+class PIN2DMD;
 class DMDExtStream;
 class LevelDMD;
 class RGB24DMD;
@@ -392,10 +393,8 @@ class DMDUTILAPI DMD
   DMDExtStream* m_pDMDExtStream;
   std::thread* m_pDMDExtStreamThread;
   void PIN2DMDThread();
+  PIN2DMD* m_pPIN2DMD;
   std::thread* m_pPIN2DMDThread;
-  bool m_PIN2DMDConnected;
-  uint16_t m_PIN2DMDWidth;
-  uint16_t m_PIN2DMDHeight;
   std::atomic<bool> m_dmdServerConnectionLost{false};
 };
 

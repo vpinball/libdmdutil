@@ -226,10 +226,8 @@ DMD::DMD()
   m_pPinDMD3Thread = nullptr;
   m_pDMDExtStream = nullptr;
   m_pDMDExtStreamThread = nullptr;
+  m_pPIN2DMD = nullptr;
   m_pPIN2DMDThread = nullptr;
-  m_PIN2DMDConnected = false;
-  m_PIN2DMDWidth = 0;
-  m_PIN2DMDHeight = 0;
 
   m_pDMDServerSenderThread = nullptr;
   m_pDmdFrameThread = new std::thread(&DMD::DmdFrameThread, this);
@@ -402,6 +400,9 @@ DMD::~DMD()
 #ifdef DMDUTIL_WITH_PIXELCADE
   delete m_pPixelcadeDMD;
 #endif
+#ifdef DMDUTIL_WITH_PIN2DMD
+  delete m_pPIN2DMD;
+#endif
 #ifdef DMDUTIL_WITH_PINDMD3
   delete m_pPinDMD3;
 #endif
@@ -469,7 +470,7 @@ bool DMD::HasDisplay() const
   if (m_pPixelcadeDMD != nullptr) return true;
   if (m_pPinDMD3 != nullptr) return true;
   if (m_pDMDExtStream != nullptr) return true;
-  if (m_PIN2DMDConnected) return true;
+  if (m_pPIN2DMD != nullptr) return true;
 
   return false;
 }
@@ -486,7 +487,9 @@ bool DMD::HasHDDisplay() const
     }
   }
 
-  if (m_PIN2DMDConnected && m_PIN2DMDWidth == 256) return true;
+#ifdef DMDUTIL_WITH_PIN2DMD
+  if (m_pPIN2DMD != nullptr && m_pPIN2DMD->GetWidth() == 256) return true;
+#endif
 
   return false;
 }
@@ -983,23 +986,12 @@ void DMD::FindDisplays()
 #endif
 
 #ifdef DMDUTIL_WITH_PIN2DMD
-          m_PIN2DMDConnected = false;
-          m_PIN2DMDWidth = 0;
-          m_PIN2DMDHeight = 0;
+          m_pPIN2DMD = nullptr;
 
           if (pConfig->IsPIN2DMD())
           {
-            int PIN2DMDInitResult = PIN2DMDInit();
-            if (PIN2DMDInitResult > 0)
-            {
-              m_PIN2DMDWidth = PIN2DMDGetWidth();
-              m_PIN2DMDHeight = PIN2DMDGetHeight();
-              if (m_PIN2DMDWidth > 0 && m_PIN2DMDHeight > 0)
-              {
-                m_PIN2DMDConnected = true;
-                m_pPIN2DMDThread = new std::thread(&DMD::PIN2DMDThread, this);
-              }
-            }
+            m_pPIN2DMD = PIN2DMD::Connect();
+            if (m_pPIN2DMD) m_pPIN2DMDThread = new std::thread(&DMD::PIN2DMDThread, this);
           }
 #endif
 

@@ -67,10 +67,10 @@ void DMD::PIN2DMDThread()
   Config* const pConfig = Config::GetInstance();
   decoder->showNotColorized = pConfig->IsShowNotColorizedFrames();
   decoder->excludeColorized = pConfig->IsExcludeColorizedFramesForPIN2DMD();
-  decoder->targetWidth = m_PIN2DMDWidth;
+  decoder->targetWidth = m_pPIN2DMD->GetWidth();
   const int roundedCorners = pConfig->GetRoundedCorners();
-  const uint16_t targetWidth = m_PIN2DMDWidth;
-  const uint16_t targetHeight = m_PIN2DMDHeight;
+  const uint16_t targetWidth = m_pPIN2DMD->GetWidth();
+  const uint16_t targetHeight = m_pPIN2DMD->GetHeight();
   std::vector<uint8_t> scaled((size_t)targetWidth * targetHeight * 3);
   std::vector<uint8_t> temp;
 
@@ -82,7 +82,7 @@ void DMD::PIN2DMDThread()
                                        targetHeight, 24, temp))
                  return;
                ApplyRoundedCornersRGB24(scaled.data(), targetWidth, targetHeight, roundedCorners);
-               PIN2DMDRenderRaw(targetWidth, targetHeight, scaled.data(), 1);
+               m_pPIN2DMD->UpdateRGB24(scaled.data());
              });
 }
 #endif
