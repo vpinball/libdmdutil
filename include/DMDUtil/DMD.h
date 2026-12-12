@@ -79,6 +79,7 @@ class AlphaNumeric;
 class Serum;
 class PixelcadeDMD;
 class PinDMD3;
+class PIN2DMD;
 class DMDExtStream;
 class LevelDMD;
 class RGB24DMD;
@@ -222,6 +223,7 @@ class DMDUTILAPI DMD
   // Back to the device's own light setting. 0xff: every channel.
   void ResetLightEffect(uint8_t channel = 0xff);
   void DumpDMDTxt();
+  void DumpDMDLum();
   void DumpDMDRaw();
   void DumpDMDRgb565();
   void DumpDMDRgb888();
@@ -280,10 +282,12 @@ class DMDUTILAPI DMD
   std::mutex m_dumpPositionMutex;
   std::condition_variable m_dumpPositionCv;
   std::atomic<uint16_t> m_dumpTxtPosition{0};
+  std::atomic<uint16_t> m_dumpLumPosition{0};
   std::atomic<uint16_t> m_dumpRawPosition{0};
   std::atomic<uint16_t> m_dump565Position{0};
   std::atomic<uint16_t> m_dump888Position{0};
   std::atomic<bool> m_dumpTxtActive{false};
+  std::atomic<bool> m_dumpLumActive{false};
   std::atomic<bool> m_dumpRawActive{false};
   std::atomic<bool> m_dump565Active{false};
   std::atomic<bool> m_dump888Active{false};
@@ -310,6 +314,7 @@ class DMDUTILAPI DMD
   bool PrefersSerumFrame(uint16_t targetWidth, Mode mode) const;
   bool ShouldRenderUpdate(Mode mode, bool excludeColorized, bool showNotColorized, uint16_t targetWidth);
   DecodedKind DecodeUpdate(const Update& update, OutputDecoder& decoder);
+  std::string GetDumpFolder();
   FILE* OpenDumpFile(const char* name, const char* extension, std::string& outPath);
   void HandleTrigger(uint16_t id);
   // Collect the loaded colorization's changes for the next SPI effect trailer:
@@ -334,7 +339,7 @@ class DMDUTILAPI DMD
   void RGB24DMDThread();
   void ConsoleDMDThread();
   void ZeDMDThread();
-  void DumpDMDTxtThread();
+  void DumpDMDTxtThread(bool lum);
   void DumpDMDRawThread();
   void DumpDMDColorThread(bool rgb888);
   bool GetDumpSuffix(const char* romName, char* outSuffix, size_t outSize);
@@ -374,6 +379,7 @@ class DMDUTILAPI DMD
   std::thread* m_pZeDMDThread;
   std::thread* m_pDmdFrameThread;
   std::thread* m_pDumpDMDTxtThread;
+  std::thread* m_pDumpDMDLumThread;
   std::thread* m_pDumpDMDRawThread;
   std::thread* m_pDumpDMDRgb565Thread;
   std::thread* m_pDumpDMDRgb888Thread;
@@ -403,10 +409,8 @@ class DMDUTILAPI DMD
   DMDExtStream* m_pDMDExtStream;
   std::thread* m_pDMDExtStreamThread;
   void PIN2DMDThread();
+  PIN2DMD* m_pPIN2DMD;
   std::thread* m_pPIN2DMDThread;
-  bool m_PIN2DMDConnected;
-  uint16_t m_PIN2DMDWidth;
-  uint16_t m_PIN2DMDHeight;
   std::atomic<bool> m_dmdServerConnectionLost{false};
 };
 
