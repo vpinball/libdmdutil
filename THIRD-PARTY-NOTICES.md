@@ -203,9 +203,9 @@ libzedmd contains libframeutil, komihash and miniz (see their entries).
 
 - Upstream: https://github.com/PPUC/libserum
 - Original: https://github.com/zesinger/libserum
-- Version: 3.0.0, 9988e5e957d29d582ca674667f220aa7377ab737
+- Version: 3.0.0, 244096ecb8fa694befbe139cee3b32934cab79cd
 - License: GPL-2.0-or-later (text below)
-- Source: https://github.com/PPUC/libserum/tree/9988e5e957d29d582ca674667f220aa7377ab737
+- Source: https://github.com/PPUC/libserum/tree/244096ecb8fa694befbe139cee3b32934cab79cd
 
 libserum contains lz4, cereal, miniz and libframeutil (see their entries). Its Ed25519 code
 follows TweetNaCl (public domain, by Bernstein, van Gastel, Janssen, Lange, Schwabe and
@@ -255,8 +255,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 Header-only, compiled into libzedmd, libserum and libvni.
 
 - Upstream: https://github.com/PPUC/libframeutil
-- Version: 0.3.0, aa2a26dc8e852cff710e398d50cd8574460e6c5f (libzedmd);
-  711ab21dcf9ad33d8db8339dfd3b1548bcc34cdb (libserum);
+- Version: 0.3.0, aa2a26dc8e852cff710e398d50cd8574460e6c5f (libzedmd, libserum);
   28f2bae0dabcbd5c599e6f62211f009e078c1f96 (libvni)
 - License: GPL-3.0 (text below)
 - Source: https://github.com/PPUC/libframeutil
