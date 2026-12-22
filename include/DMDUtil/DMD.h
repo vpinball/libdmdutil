@@ -78,6 +78,7 @@ enum class AlphaNumericLayout
 class AlphaNumeric;
 class Serum;
 class PixelcadeDMD;
+class PinDMD2;
 class PinDMD3;
 class PIN2DMD;
 class DMDExtStream;
@@ -402,6 +403,9 @@ class DMDUTILAPI DMD
   void PixelcadeDMDThread();
   PixelcadeDMD* m_pPixelcadeDMD;
   std::thread* m_pPixelcadeDMDThread;
+  void PinDMD2Thread();
+  PinDMD2* m_pPinDMD2;
+  std::thread* m_pPinDMD2Thread;
   void PinDMD3Thread();
   PinDMD3* m_pPinDMD3;
   std::thread* m_pPinDMD3Thread;

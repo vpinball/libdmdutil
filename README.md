@@ -2,7 +2,7 @@
 
 A cross platform library for performing DMD tasks.
 
-This library is currently used by [Visual Pinball Standalone](https://github.com/vpinball/vpinball/tree/standalone) for processing [PinMAME](https://github.com/vpinball/pinmame/tree/master/src/libpinmame) and [FlexDMD](https://github.com/vbousquet/flexdmd) DMD frames. It supports colorizing using [Serum](https://github.com/PPUC/libserum), outputing to [ZeDMD](https://github.com/PPUC/zedmd), [Pixelcade](https://pixelcade.org), [PIN2DMD](https://pin2dmd.com/) and [PinDMD3](http://pindmd.com/) devices, streaming frames to a [dmd-extensions](https://github.com/freezy/dmd-extensions) WebSocket server, and providing intensity and RGB24 buffers that can be used to render in table and external DMDs for [Visual Pinball](https://github.com/vpinball/vpinball).
+This library is currently used by [Visual Pinball Standalone](https://github.com/vpinball/vpinball/tree/standalone) for processing [PinMAME](https://github.com/vpinball/pinmame/tree/master/src/libpinmame) and [FlexDMD](https://github.com/vbousquet/flexdmd) DMD frames. It supports colorizing using [Serum](https://github.com/PPUC/libserum), outputing to [ZeDMD](https://github.com/PPUC/zedmd), [Pixelcade](https://pixelcade.org), [PIN2DMD](https://pin2dmd.com/), [PinDMD2](http://pindmd.com/) and [PinDMD3](http://pindmd.com/) devices, streaming frames to a [dmd-extensions](https://github.com/freezy/dmd-extensions) WebSocket server, and providing intensity and RGB24 buffers that can be used to render in table and external DMDs for [Visual Pinball](https://github.com/vpinball/vpinball).
 
 ## Usage:
 
@@ -219,6 +219,10 @@ Device =
 #Set to 1 if PIN2DMD is attached
 Enabled = 0
 
+[PinDMD2]
+#Set to 1 if PinDMD2 is attached
+Enabled = 0
+
 [PinDMD3]
 #Set to 1 if PinDMD3 is attached
 Enabled = 0
@@ -244,6 +248,8 @@ ExcludeRGB24DMD = 0
 ExcludePIN2DMD = 0
 #Set to 1 to render non - colorized frames on Pixelcade while keeping Serum / VNI for other displays.
 ExcludePixelcade = 0
+#Set to 1 to render non - colorized frames on PinDMD2 while keeping Serum / VNI for other displays.
+ExcludePinDMD2 = 0
 #Set to 1 to render non - colorized frames on PinDMD3 while keeping Serum / VNI for other displays.
 ExcludePinDMD3 = 0
 #Set to 1 to render non - colorized frames on DMDExtStream while keeping Serum / VNI for other displays.
@@ -279,6 +285,7 @@ When `--serum-profile` or `--serum-profile-sparse` is enabled, process RAM usage
       --exclude-rgb24dmd         Exclude RGB24DMD from Serum/VNI colorization (optional)
       --exclude-pin2dmd          Exclude PIN2DMD from Serum/VNI colorization (optional)
       --exclude-pixelcade        Exclude Pixelcade from Serum/VNI colorization (optional)
+      --exclude-pindmd2          Exclude PinDMD2 from Serum/VNI colorization (optional)
       --exclude-pindmd3          Exclude PinDMD3 from Serum/VNI colorization (optional)
       --exclude-dmdextstream    Exclude DMDExtStream from Serum/VNI colorization (optional)
   -o, --dump-path=PATH           Output path for dumps (optional)
@@ -329,6 +336,7 @@ Every optional component has a CMake switch, all of them on by default:
 | `ENABLE_VNI` | VNI colorization | libvni |
 | `ENABLE_PUP` | PUP DMD triggers | libpupdmd |
 | `ENABLE_PIN2DMD` | PIN2DMD output | libusb |
+| `ENABLE_PINDMD2` | PinDMD2 output | libusb |
 | `ENABLE_PINDMD3` | PinDMD3 output | |
 | `ENABLE_PIXELCADE` | Pixelcade output | |
 | `ENABLE_DMDEXTSTREAM` | streaming to a dmd-extensions server | |

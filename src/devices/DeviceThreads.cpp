@@ -118,6 +118,63 @@ void DMD::PIN2DMDThread()
 }
 #endif
 
+#ifdef DMDUTIL_WITH_PINDMD2
+void DMD::PinDMD2Thread()
+{
+  static const uint8_t gray2ToGray4[4] = {0x0, 0x1, 0x4, 0xf};
+
+  auto decoder = std::make_unique<OutputDecoder>();
+  Config* const pConfig = Config::GetInstance();
+  decoder->showNotColorized = pConfig->IsShowNotColorizedFrames();
+  decoder->excludeColorized = pConfig->IsExcludeColorizedFramesForPinDMD2();
+  decoder->targetWidth = m_pPinDMD2->GetWidth();
+  const uint16_t targetWidth = m_pPinDMD2->GetWidth();
+  const uint16_t targetHeight = m_pPinDMD2->GetHeight();
+  const size_t targetLength = (size_t)targetWidth * targetHeight;
+  std::vector<uint8_t> scaled(targetLength * 3);
+  std::vector<uint8_t> gray4(targetLength);
+  std::vector<uint8_t> temp;
+
+  OutputLoop(false, 0, nullptr,
+             [&](uint8_t slot, uint16_t, uint16_t)
+             {
+               const DecodedKind kind = DecodeUpdate(*m_pUpdateBufferQueue[slot], *decoder);
+               if (kind == DecodedKind::None) return;
+
+               if (kind == DecodedKind::Indexed && decoder->mode != Mode::SerumV1 && decoder->mode != Mode::Vni &&
+                   (decoder->depth == 2 || decoder->depth == 4))
+               {
+                 if (!ScaleFrameToTarget(decoder->indexed, decoder->width, decoder->height, gray4.data(), targetWidth,
+                                         targetHeight, 8, temp))
+                   return;
+                 if (decoder->depth == 2)
+                 {
+                   for (size_t i = 0; i < targetLength; i++) gray4[i] = gray2ToGray4[gray4[i] & 0x3];
+                 }
+               }
+               else
+               {
+                 if (!ScaleFrameToTarget(decoder->rgb24, decoder->width, decoder->height, scaled.data(), targetWidth,
+                                         targetHeight, 24, temp))
+                   return;
+                 for (size_t i = 0; i < targetLength; i++)
+                 {
+                   const uint8_t* const pPixel = scaled.data() + i * 3;
+                   const int luminosity = (std::max<uint8_t>({pPixel[0], pPixel[1], pPixel[2]}) +
+                                           std::min<uint8_t>({pPixel[0], pPixel[1], pPixel[2]})) *
+                                          15;
+                   int level = luminosity / 510;
+                   const int remainder = luminosity % 510;
+                   if (remainder > 255 || (remainder == 255 && (level & 1))) level++;
+                   gray4[i] = (uint8_t)level;
+                 }
+               }
+
+               m_pPinDMD2->UpdateGray4(gray4.data());
+             });
+}
+#endif
+
 #ifdef DMDUTIL_WITH_PINDMD3
 void DMD::PinDMD3Thread()
 {

@@ -16,6 +16,10 @@
 #define DMDUTIL_WITH_PIN2DMD 1
 #include "devices/PIN2DMD.h"
 #endif
+#if defined(DMDUTIL_HAS_USB_DEVICES) && defined(DMDUTIL_ENABLE_PINDMD2)
+#define DMDUTIL_WITH_PINDMD2 1
+#include "devices/PinDMD2.h"
+#endif
 #if defined(DMDUTIL_HAS_USB_DEVICES) && defined(DMDUTIL_ENABLE_PINDMD3)
 #define DMDUTIL_WITH_PINDMD3 1
 #include "devices/PinDMD3.h"

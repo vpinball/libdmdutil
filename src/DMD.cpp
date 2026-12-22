@@ -222,6 +222,8 @@ DMD::DMD()
   m_pVniThread = nullptr;
   m_pPixelcadeDMD = nullptr;
   m_pPixelcadeDMDThread = nullptr;
+  m_pPinDMD2 = nullptr;
+  m_pPinDMD2Thread = nullptr;
   m_pPinDMD3 = nullptr;
   m_pPinDMD3Thread = nullptr;
   m_pDMDExtStream = nullptr;
@@ -382,7 +384,8 @@ DMD::~DMD()
   }
 #endif
 
-  for (std::thread** ppThread : {&m_pPixelcadeDMDThread, &m_pPinDMD3Thread, &m_pDMDExtStreamThread, &m_pPIN2DMDThread})
+  for (std::thread** ppThread :
+       {&m_pPixelcadeDMDThread, &m_pPinDMD2Thread, &m_pPinDMD3Thread, &m_pDMDExtStreamThread, &m_pPIN2DMDThread})
   {
     if (*ppThread)
     {
@@ -402,6 +405,9 @@ DMD::~DMD()
 #endif
 #ifdef DMDUTIL_WITH_PIN2DMD
   delete m_pPIN2DMD;
+#endif
+#ifdef DMDUTIL_WITH_PINDMD2
+  delete m_pPinDMD2;
 #endif
 #ifdef DMDUTIL_WITH_PINDMD3
   delete m_pPinDMD3;
@@ -468,6 +474,7 @@ bool DMD::HasDisplay() const
   }
 
   if (m_pPixelcadeDMD != nullptr) return true;
+  if (m_pPinDMD2 != nullptr) return true;
   if (m_pPinDMD3 != nullptr) return true;
   if (m_pDMDExtStream != nullptr) return true;
   if (m_pPIN2DMD != nullptr) return true;
@@ -966,6 +973,16 @@ void DMD::FindDisplays()
           {
             m_pPixelcadeDMD = PixelcadeDMD::Connect(pConfig->GetPixelcadeDevice());
             if (m_pPixelcadeDMD) m_pPixelcadeDMDThread = new std::thread(&DMD::PixelcadeDMDThread, this);
+          }
+#endif
+
+#ifdef DMDUTIL_WITH_PINDMD2
+          m_pPinDMD2 = nullptr;
+
+          if (pConfig->IsPinDMD2())
+          {
+            m_pPinDMD2 = PinDMD2::Connect();
+            if (m_pPinDMD2) m_pPinDMD2Thread = new std::thread(&DMD::PinDMD2Thread, this);
           }
 #endif
 
