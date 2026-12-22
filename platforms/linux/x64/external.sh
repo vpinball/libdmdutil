@@ -5,7 +5,7 @@ set -e
 source ./platforms/config.sh
 
 echo "Building libraries..."
-if [ "${ENABLE_PIN2DMD}" != "OFF" ]; then
+if [ "${ENABLE_PIN2DMD}" != "OFF" ] || [ "${ENABLE_PINDMD2}" != "OFF" ]; then
    echo "  LIBUSB_SHA: ${LIBUSB_SHA}"
 fi
 echo "  LIBZEDMD_SHA: ${LIBZEDMD_SHA}"
@@ -26,7 +26,7 @@ rm -rf external
 mkdir external
 cd external
 
-if [ "${ENABLE_PIN2DMD}" != "OFF" ]; then
+if [ "${ENABLE_PIN2DMD}" != "OFF" ] || [ "${ENABLE_PINDMD2}" != "OFF" ]; then
 #
 # build libusb and copy to third-party
 #

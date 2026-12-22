@@ -28,5 +28,9 @@ if [ -z "${ENABLE_PIN2DMD}" ]; then
    ENABLE_PIN2DMD="ON"
 fi
 
+if [ -z "${ENABLE_PINDMD2}" ]; then
+   ENABLE_PINDMD2="ON"
+fi
+
 echo "Build type: ${BUILD_TYPE}"
 echo ""

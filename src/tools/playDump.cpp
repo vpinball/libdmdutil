@@ -1157,6 +1157,11 @@ static struct cag_option options[] = {
      .access_name = "exclude-pixelcade",
      .description = "Exclude Pixelcade from Serum/VNI colorization (optional)"},
 #endif
+#ifdef DMDUTIL_ENABLE_PINDMD2
+    {.identifier = 'B',
+     .access_name = "exclude-pindmd2",
+     .description = "Exclude PinDMD2 from Serum/VNI colorization (optional)"},
+#endif
 #ifdef DMDUTIL_ENABLE_PINDMD3
     {.identifier = 'D',
      .access_name = "exclude-pindmd3",
@@ -1338,6 +1343,11 @@ int main(int argc, char* argv[])
 #ifdef DMDUTIL_ENABLE_PIXELCADE
       case 'C':
         DMDUtil::Config::GetInstance()->SetExcludeColorizedFramesForPixelcade(true);
+        break;
+#endif
+#ifdef DMDUTIL_ENABLE_PINDMD2
+      case 'B':
+        DMDUtil::Config::GetInstance()->SetExcludeColorizedFramesForPinDMD2(true);
         break;
 #endif
 #ifdef DMDUTIL_ENABLE_PINDMD3

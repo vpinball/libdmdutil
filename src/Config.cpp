@@ -55,6 +55,7 @@ Config::Config()
   m_excludeColorizedFramesForRGB24DMD = false;
   m_excludeColorizedFramesForPIN2DMD = false;
   m_excludeColorizedFramesForPixelcade = false;
+  m_excludeColorizedFramesForPinDMD2 = false;
   m_excludeColorizedFramesForPinDMD3 = false;
   m_excludeColorizedFramesForDMDExtStream = false;
   m_dumpNotColorizedFrames = false;
@@ -77,6 +78,7 @@ Config::Config()
   m_pixelcade = true;
   m_pixelcadeDevice.clear();
   m_PIN2DMD = true;
+  m_pinDMD2 = true;
   m_pinDMD3 = true;
   m_pinDMD3Device.clear();
   m_dmdExtStream = false;
@@ -139,6 +141,11 @@ void Config::parseConfigFile(const char* path)
   SetPIN2DMD(ReadOr<bool>(r, "PIN2DMD", "Enabled", true));
 #endif
 
+#ifdef DMDUTIL_ENABLE_PINDMD2
+  // PinDMD2
+  SetPinDMD2(ReadOr<bool>(r, "PinDMD2", "Enabled", true));
+#endif
+
 #ifdef DMDUTIL_ENABLE_PINDMD3
   // PinDMD3
   SetPinDMD3(ReadOr<bool>(r, "PinDMD3", "Enabled", true));
@@ -165,6 +172,9 @@ void Config::parseConfigFile(const char* path)
 #endif
 #ifdef DMDUTIL_ENABLE_PIXELCADE
   SetExcludeColorizedFramesForPixelcade(ReadOr<bool>(r, "Serum", "ExcludePixelcade", false));
+#endif
+#ifdef DMDUTIL_ENABLE_PINDMD2
+  SetExcludeColorizedFramesForPinDMD2(ReadOr<bool>(r, "Serum", "ExcludePinDMD2", false));
 #endif
 #ifdef DMDUTIL_ENABLE_PINDMD3
   SetExcludeColorizedFramesForPinDMD3(ReadOr<bool>(r, "Serum", "ExcludePinDMD3", false));
