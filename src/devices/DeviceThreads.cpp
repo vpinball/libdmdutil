@@ -190,8 +190,11 @@ void DMD::PinDMD3Thread()
   std::vector<uint8_t> temp;
 
   OutputLoop(false, 0, nullptr,
-             [&](uint8_t slot, uint16_t, uint16_t)
+             [&](uint8_t slot, uint16_t position, uint16_t)
              {
+               // Serial writes can be slower than the source: drop stale frames instead of showing them late.
+               if ((uint16_t)(m_updateBufferQueuePosition.load(std::memory_order_acquire) - position) > 1) return;
+
                if (DecodeUpdate(*m_pUpdateBufferQueue[slot], *decoder) == DecodedKind::None) return;
                if (!ScaleFrameToTarget(decoder->rgb24, decoder->width, decoder->height, scaled.data(), targetWidth,
                                        targetHeight, 24, temp))
