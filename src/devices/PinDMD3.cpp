@@ -6,8 +6,10 @@
 
 #include "PinDMD3.h"
 
+#include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <cstdlib>
 #include <cstring>
 #include <thread>
 
@@ -26,6 +28,10 @@ PinDMD3::PinDMD3(struct sp_port* pSerialPort, const char* pFirmware)
   memset(m_frameBuffer, 0, sizeof(m_frameBuffer));
   m_frameBuffer[0] = PINDMD3_COMMAND_RGB24;
   m_frameBuffer[sizeof(m_frameBuffer) - 1] = PINDMD3_COMMAND_RGB24;
+
+  memset(m_coloredGray4Buffer, 0, sizeof(m_coloredGray4Buffer));
+  m_supportsColoredGray4 = ParseRevision(m_firmware) >= PINDMD3_COLORED_GRAY4_MIN_REVISION;
+  Log(DMDUtil_LogLevel_INFO, "PinDMD3 16 color frames: %s", m_supportsColoredGray4 ? "enabled" : "not supported");
 }
 
 PinDMD3::~PinDMD3()
@@ -101,6 +107,95 @@ bool PinDMD3::IsValidFirmware(const char* pFirmware)
   return *p == 0;
 }
 
+int PinDMD3::ParseRevision(const char* pFirmware)
+{
+  return IsValidFirmware(pFirmware) ? atoi(pFirmware + strlen("rev-vpin-")) : 0;
+}
+
+bool PinDMD3::EncodeColoredGray4(const uint8_t* pData, uint8_t* pBuffer)
+{
+  constexpr int length = PINDMD3_WIDTH * PINDMD3_HEIGHT;
+  uint8_t indexed[length];
+  uint8_t palette[16 * 3] = {0};
+  int colors = 0;
+  int last = 0;
+  bool exact = true;
+
+  for (int i = 0; i < length; i++)
+  {
+    const uint8_t* const pPixel = pData + i * 3;
+    if (colors == 0 || memcmp(palette + last * 3, pPixel, 3) != 0)
+    {
+      for (last = 0; last < colors; last++)
+      {
+        if (memcmp(palette + last * 3, pPixel, 3) == 0) break;
+      }
+      if (last == colors)
+      {
+        if (colors == 16)
+        {
+          exact = false;
+          break;
+        }
+        memcpy(palette + colors * 3, pPixel, 3);
+        colors++;
+      }
+    }
+    indexed[i] = (uint8_t)last;
+  }
+
+  if (!exact)
+  {
+    // More than 16 colors. Emulated DMDs blend successive frames, giving many shades of one tint: use 16 levels of it.
+    const uint8_t* pBrightest = pData;
+    int brightest = 0;
+    for (int i = 0; i < length; i++)
+    {
+      const uint8_t* const pPixel = pData + i * 3;
+      const int value = std::max({pPixel[0], pPixel[1], pPixel[2]});
+      if (value > brightest)
+      {
+        brightest = value;
+        pBrightest = pPixel;
+      }
+    }
+
+    for (int i = 0; i < length; i++)
+    {
+      const uint8_t* const pPixel = pData + i * 3;
+      const int value = std::max({pPixel[0], pPixel[1], pPixel[2]});
+      for (int c = 0; c < 3; c++)
+      {
+        if (abs(pPixel[c] * brightest - pBrightest[c] * value) > 2 * brightest) return false;  // Not a single tint
+      }
+      indexed[i] = (uint8_t)((value * 15 + 127) / 255);
+    }
+
+    for (int i = 0; i < 16; i++)
+    {
+      for (int c = 0; c < 3; c++) palette[i * 3 + c] = (uint8_t)((pBrightest[c] * i * 17 + brightest / 2) / brightest);
+    }
+  }
+
+  pBuffer[0] = PINDMD3_COMMAND_COLORED_GRAY4;
+  memcpy(pBuffer + 1, palette, sizeof(palette));
+
+  uint8_t* const pPlanes = pBuffer + 1 + sizeof(palette);
+  constexpr int planeSize = length / 8;
+  for (int plane = 0; plane < 4; plane++)
+  {
+    for (int b = 0; b < planeSize; b++)
+    {
+      uint8_t packed = 0;
+      for (int bit = 0; bit < 8; bit++) packed |= (uint8_t)(((indexed[b * 8 + bit] >> plane) & 1) << bit);
+      pPlanes[plane * planeSize + b] = packed;
+    }
+  }
+  pBuffer[PINDMD3_COLORED_GRAY4_SIZE - 1] = PINDMD3_COMMAND_COLORED_GRAY4;
+
+  return true;
+}
+
 PinDMD3* PinDMD3::Open(const char* pDevice, bool checkFirmware)
 {
   struct sp_port* pSerialPort = nullptr;
@@ -167,10 +262,16 @@ void PinDMD3::UpdateRGB24(const uint8_t* pData)
   std::lock_guard<std::mutex> lock(m_mutex);
   if (!m_pSerialPort) return;
 
-  memcpy(m_frameBuffer + 1, pData, PINDMD3_WIDTH * PINDMD3_HEIGHT * 3);
+  const uint8_t* pBuffer = m_coloredGray4Buffer;
+  size_t size = sizeof(m_coloredGray4Buffer);
+  if (!m_supportsColoredGray4 || !EncodeColoredGray4(pData, m_coloredGray4Buffer))
+  {
+    memcpy(m_frameBuffer + 1, pData, PINDMD3_WIDTH * PINDMD3_HEIGHT * 3);
+    pBuffer = m_frameBuffer;
+    size = sizeof(m_frameBuffer);
+  }
 
-  enum sp_return response =
-      sp_blocking_write(m_pSerialPort, m_frameBuffer, sizeof(m_frameBuffer), PINDMD3_COMMAND_WRITE_TIMEOUT);
+  enum sp_return response = sp_blocking_write(m_pSerialPort, pBuffer, size, PINDMD3_COMMAND_WRITE_TIMEOUT);
 
   if (response > 0)
   {
